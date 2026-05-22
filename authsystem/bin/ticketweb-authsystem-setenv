@@ -103,6 +103,10 @@ fi
 
 
 # 4. Branch paths based on install type
+
+# Set the main logrotate include file (this path is used system-wide)
+export LOGROTATE_INCLUDE_FILE="/etc/logrotate.d/ticketweb-$BUILD_ID"
+
 if [ "$WITHIN_VENV" = "false" ]; then
     # --- STATE 1: System-wide production install ---
     # (Root user, NO virtual environment)
@@ -110,14 +114,18 @@ if [ "$WITHIN_VENV" = "false" ]; then
     export DATA_DIR="/var/lib/ticketweb/$BUILD_ID/authsystem"
     export LOG_DIR="/var/log/ticketweb/$BUILD_ID/authsystem"
     export SYSTEMD_OS_DIR="/usr/lib/systemd/system"
-    export LIBEXEC_DIR="/usr/local/libexec/ticketweb/$BUILD_ID" 
+    export LIBEXEC_DIR="/usr/local/libexec/ticketweb/$BUILD_ID"
+    export SRV_DIR="/srv/ticketweb/authsystem"
+    
+    export LOGROTATE_INCLUDE_FILE_TARGET_DIR="/etc/logrotate.d/ticketweb-global.d"
 
 else
     # --- VIRTUAL ENVIRONMENT INSTALLS ---
     export CONFIG_DIR="$BUILD_ROOT/etc/authsystem"
-
+    export SRV_DIR="$BUILD_ROOT/srv/authsystem"
     
-
+    export LOGROTATE_INCLUDE_FILE_TARGET_DIR="$BUILD_ROOT/etc/logrotate.d"
+    
     
     if [ "$DEVEL_MODE" = "true" ]; then
         # --- STATE 2: Developer Install ---
@@ -125,25 +133,16 @@ else
         export DATA_DIR="$HOME/.local/share/ticketweb/$BUILD_ID/authsystem"
         export LOG_DIR="$HOME/.local/log/ticketweb/$BUILD_ID/authsystem"
         export SYSTEMD_OS_DIR="$HOME/.config/systemd/user"
-        # Don't set SYSTEMD_STAGING_DIR for development mode since we won't be
-        # using a staging dir for systemd unit files in development mode. Instead, 
-        # we will just copy files directly into the user-level systemd directory directly.
 
         # Uses $HOME and $BUILD_ID
-        export LIBEXEC_DIR="$HOME/.local/libexec/ticketweb/$BUILD_ID" 
+        export LIBEXEC_DIR="$HOME/.local/libexec/ticketweb/$BUILD_ID"
     else
         # --- STATE 3: Production Venv Install ---
         # (Root user, Inside a Venv)
         export DATA_DIR="/var/lib/ticketweb/$BUILD_ID/authsystem"
         export LOG_DIR="/var/log/ticketweb/$BUILD_ID/authsystem"
-
- 
-        # We are accepting that this will cause overwriting of unit files that
-        # have the same name accross different builds, but in the case of a version difference,
-        # the sysadmin can make custom unit files in /etc/systemd/system that 
-        # will override the new ones.
-        # 
         export SYSTEMD_OS_DIR="/usr/lib/systemd/system"
+
         # Uses System path AND $BUILD_ID
         export LIBEXEC_DIR="/usr/local/libexec/ticketweb/$BUILD_ID"
     fi

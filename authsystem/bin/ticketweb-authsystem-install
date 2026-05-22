@@ -108,8 +108,21 @@ fi
 # ==============================================================================
 
 if [ "$DEVEL_MODE" = "false" ]; then
-    logrotate_file="/etc/logrotate.d/ticketweb-$BUILD_ID-authsystem"
-    echo "Production mode: Installing logrotate configuration to $logrotate_file..."
+    echo "Production mode: Setting up modular logrotate configuration..."
+
+    # 1. Ensure the target directory for the config snippets exists
+    mkdir -p "$LOGROTATE_INCLUDE_FILE_TARGET_DIR"
+
+    # 2. Unconditionally create/overwrite the master include file
+    echo "Creating/updating master logrotate file at $LOGROTATE_INCLUDE_FILE..."
+    echo "include $LOGROTATE_INCLUDE_FILE_TARGET_DIR" > "$LOGROTATE_INCLUDE_FILE"
+    
+    chown root:root "$LOGROTATE_INCLUDE_FILE"
+    chmod 644 "$LOGROTATE_INCLUDE_FILE"
+
+    # 3. Write the app-specific logrotate configuration
+    logrotate_file="$LOGROTATE_INCLUDE_FILE_TARGET_DIR/authsystem"
+    echo "Installing auth system logrotate configuration to $logrotate_file..."
     
     cat << EOF > "$logrotate_file"
 /var/log/ticketweb/$BUILD_ID/authsystem/*.log {
@@ -128,7 +141,7 @@ if [ "$DEVEL_MODE" = "false" ]; then
 }
 EOF
     
-    # Ensure correct permissions for logrotate (must be owned by root)
+    # Ensure correct permissions for the snippet (must be owned by root)
     chown root:root "$logrotate_file"
     chmod 644 "$logrotate_file"
 fi
