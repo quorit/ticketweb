@@ -58,11 +58,12 @@
 </template>
 
 
+
 <script>
 const authsystem_network = require ("authsystem_network");
 import {get_error_params} from './js_extra/web_project_error.js'
 const config_data = JSON.parse(process.env.VUE_APP_CONFIG_DATA);
-const authsystem_path = config_data.vue_app_path_roots.authsystem;
+const authsystem_path = config_data.ticketweb_path_root + 'authsystem-server/';
 export default {
   name: 'App',
   data: () =>  

@@ -1,54 +1,54 @@
-const path = require("path")
-
-
+const express = require("express");
 
 const config_data = JSON.parse(process.env.VUE_APP_CONFIG_DATA);
-const express = require("express")
 
+const isDev = process.env.NODE_ENV === "development";
+let devel_config = null;
 
-
+if (isDev) {
+  if (!process.env.VUE_APP_DEVEL_CONFIG) {
+    throw new Error("VUE_APP_DEVEL_CONFIG environment variable is required in development mode.");
+  }
+  devel_config = JSON.parse(process.env.VUE_APP_DEVEL_CONFIG);
+}
 
 module.exports = {
-
-   parallel: false,
+  parallel: false,
 
   transpileDependencies: [
-    'vuetify'
+    "vuetify"
   ],
-  publicPath: config_data.vue_app_path_roots.app + "frontend/",
-  // outputDir: path.resolve(process.env.VUE_APP_VENV_ROOT,"srv/ticketweb/applications/ithelp/frontend"),
-  devServer: (process.env.NODE_ENV=='development')?{
-    port: config_data.devel_port,
-    proxy: {
 
-         ['^' + config_data.vue_app_path_roots.authsystem]: {
-            target: process.env.VUE_APP_BE_AUTHSYSTEM_URL,
+  publicPath: config_data.ticketweb_path_root + "apps/ithelp/frontend/",
+
+  devServer: isDev
+    ? {
+        port: devel_config.web_server_port,
+        proxy: {
+          ["^" + config_data.ticketweb_path_root + "authsystem-server/"]: {
+            target: devel_config.authsystem_url,
             pathRewrite: {
-               ['^' + config_data.vue_app_path_roots.authsystem]: '/'
+              ["^" + config_data.ticketweb_path_root + "authsystem-server/"]: "/"
             }
-         },
+          },
 
-
-         ['^' + config_data.vue_app_path_roots.app + "server/"]: {
-            target: "http://127.0.0.1:"+process.env.VUE_APP_BE_PORT_NUMBER+"/",
+          ["^" + config_data.ticketweb_path_root + "apps/ithelp/server/"]: {
+            target: `http://127.0.0.1:${devel_config.api_port}/`,
             pathRewrite: {
-               ['^' + config_data.vue_app_path_roots.app + "server/"]: '/'
+              ["^" + config_data.ticketweb_path_root + "apps/ithelp/server/"]: "/"
             }
-         },
-         
+          }
+        },
+        setupMiddlewares: (middlewares, devServer) => {
+          if (!devServer) {
+            throw new Error("webpack-dev-server is not defined");
+          }
 
+          const sharedDataPath = config_data.ticketweb_path_root + "apps/ithelp/shared-data/";
+          devServer.app.use(sharedDataPath, express.static(devel_config.system_data_dir));
 
-   },
-   setupMiddlewares: (middlewares, devServer) => {
-      if (!devServer) {
-        throw new Error('webpack-dev-server is not defined');
+          return middlewares;
+        }
       }
-
-      // Maps the URL path '/my-data' to a folder on your hard drive
-      devServer.app.use(config_data.vue_app_path_roots.app + "shared-data/", express.static(process.env.VUE_APP_SYSTEM_DATA_DIR));
-      
-      return middlewares;
-    }
-  }:{}
-  // options...
-}
+    : {}
+};

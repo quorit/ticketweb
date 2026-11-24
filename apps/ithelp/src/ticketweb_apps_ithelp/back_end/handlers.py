@@ -25,7 +25,7 @@ class BadRequest(Exception):
        return result
 
     @staticmethod                     # This is like static in java
-    def handle(e, req, resp, params): # These paramaters are required even though I'm only using resp and e
+    def handle(req, resp, e, params): # These paramaters are required even though I'm only using resp and e
         resp.body = json.dumps(e.response_body())
         resp.status = e.status
         resp.content_type = falcon.MEDIA_JSON

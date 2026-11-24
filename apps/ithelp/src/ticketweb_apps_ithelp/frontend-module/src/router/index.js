@@ -107,7 +107,7 @@ class StateMismatchError extends Error {
 
 
 router.beforeEach(async (to,from,next) => {
-    const authsystem_path = config_data.vue_app_path_roots.authsystem;
+    const authsystem_path = config_data.ticketweb_path_root + 'authsystem-server/';
     const portal_type = config_data.login_portal_info.portal_type;
     const login_portal_info = config_data.login_portal_info.data;
     // Remove the leading slash from the route path if it exists to avoid //
@@ -131,7 +131,7 @@ router.beforeEach(async (to,from,next) => {
             const params = new URLSearchParams({
                 redirect_uri: redirect_uri
             });
-            login_url = `${server_root}frontend/?${params.toString()}`;
+            login_url = `${server_root}?${params.toString()}`;
         }else{
             // Handle non-development mode logic here
             const verifier = generateRandomSequence();
@@ -247,6 +247,7 @@ router.beforeEach(async (to,from,next) => {
                 return;
             }else{
 
+            
                 const error_params=get_error_params(e);
 
                 next( {                    

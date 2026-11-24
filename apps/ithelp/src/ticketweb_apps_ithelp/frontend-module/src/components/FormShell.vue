@@ -90,7 +90,7 @@ import ErrorDiv from './ErrorDiv.vue'
 const config_data = JSON.parse(process.env.VUE_APP_CONFIG_DATA);
 
 
-const authsystem_path = config_data.vue_app_path_roots.authsystem;
+const authsystem_path = config_data.ticketweb_path_root + 'authsystem-server/';
 
 
 export default {

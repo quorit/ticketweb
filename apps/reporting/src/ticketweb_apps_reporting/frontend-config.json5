@@ -1,28 +1,17 @@
 {
    // In devel mode,
-   // vue_app_path_roots might look like:
-   // "vue_app_path_roots": {
-   //   "app": "/app/",
-   //   "authsystem": "/authsystem-server/"
-   // },
+   // ticketweb_path_root might look like:
+   // "ticketweb_path_root": "/",
    // In production mode,
-   // vue_app_path_roots might look like this:
-   // "vue_app_path_roots": {
-   //    "app": "/ticketweb/apps/reporting/",
-   //    "authsystem": "/ticketweb/authsystem-server/"
-   // },
-   // 'app' is a url root for the app. The url of the front end
-   //  will be <app>frontend/.
-   //  The url of the app server will be <app>server/.
-   // Static data is served from <app>shared-data/.
-   // 'authsystem' is a url path for the auth system server root. The front end
-   // uses the authsystem to establish
-   // sessions
-   // and fetch app tokens.
-   "vue_app_path_roots": {
-      "frontend": "/app/",
-      "authsystem": "/authsystem-server/"
-   },
+   // ticketweb_path_root might look like:
+   // "ticketweb_path_root": "/ticketweb/",
+   // The app is served from <ticketweb_path_root>apps/reporting/frontend/
+   // Static data is provided from <ticketweb_path_root>apps/reporting/shared-data/
+   // The authsystem server is served from <ticketweb_path_root>authsystem-server/
+   // The API server is served from <ticketweb_path_root>apps/reporting/server/
+   "ticketweb_path_root": "/",
+
+   
    "banner": {
        "mode_text": "(development build)",
        "color": "red"

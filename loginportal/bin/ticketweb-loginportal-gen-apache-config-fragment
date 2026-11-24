@@ -28,7 +28,7 @@ vue_app_path_root=$(python3 -m json5 --as-json "$frontend_config_file" | jq -r .
 server_port=$(python3 -m json5 --as-json "$server_config_file" | jq -r .port)
 
 # 3. Construct dynamic variables
-frontend_url="${vue_app_path_root}/frontend"
+frontend_url="${vue_app_path_root}"
 server_url="${vue_app_path_root}/server"
 document_root="${SRV_DIR}"
 

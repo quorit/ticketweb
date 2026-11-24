@@ -90,8 +90,16 @@ fi
 unit_file_source=$(python -c "from importlib.resources import files; print(files('ticketweb_authsystem_server').joinpath('systemd-unit-files'))")
 
 if [ "$DEVEL_MODE" = "true" ]; then
-    echo "Development mode: Copying systemd unit files to $SYSTEMD_OS_DIR for user-level management..."
+echo "Development mode: Copying systemd unit files to $SYSTEMD_OS_DIR for user-level management..."
     cp -r "$unit_file_source/"* "$SYSTEMD_OS_DIR/"
+    
+    # Strip system-level dependencies from the user timer to prevent unit failure
+    echo "Removing PostgreSQL system dependencies from user timer..."
+    sed -i '/^Requires=postgresql\.service/d; /^After=postgresql\.service/d' "$SYSTEMD_OS_DIR/ticketweb-authsystem-prunesessions@.timer"
+    
+    # Automatically reload systemd user daemon so the changes take effect immediately
+    echo "Reloading systemd user daemon..."
+    systemctl --user daemon-reload
 else
     echo "Production mode: Copying systemd unit files to $SYSTEMD_OS_DIR for system-level management..."
     # "Override directory for user-level management is not copied."
@@ -247,12 +255,11 @@ if [ "$DEVEL_MODE" = "true" ]; then
     echo "         which should be in your PATH if you are using a standard Linux setup,"
     echo "      b) Make sure that TICKETWEB_DEVEL_VENV_ROOT is set to the path of your virtual environment in your shell"
     echo "         configuration file (e.g. .bashrc, .zshrc)."   
-    echo "      c) Run 'systemctl --user daemon-reload' to make systemd aware of the new unit files." 
-    echo "      d) you can run the prune sessions timer as follows:"
+    echo "      c) you can run the prune sessions timer as follows:"
     echo "                ticketweb-devel-authsystem-prunesessions-job"
     echo "         This will start the timer and show you the logs for the prune sessions job in real time." 
     echo "         You can stop the timer from within that script by pressing [CTRL+C], which will also stop the logs from streaming."
-    echo "      4) Run the auth system server using"
+    echo "      d) Run the auth system server using"
     echo "                ticketweb-devel-authsystem-server"
     echo "         This will start the server in the foreground and show you the logs in real time."
     echo "         You can stop the server by pressing [CTRL+C] in that terminal."

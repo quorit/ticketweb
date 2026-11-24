@@ -1,33 +1,20 @@
 {
    // In devel mode,
-   // vue_app_path_roots might look like:
-   // "vue_app_path_roots": {
-   //   "app": "/app/",
-   //   "authsystem": "/authsystem-server/"
-   // },
+   // ticketweb_path_root might look like:
+   // "ticketweb_path_root": "/",
    // In production mode,
-   // vue_app_path_roots might look like this:
-   // "vue_app_path_roots": {
-   //    "app": "/ticketweb/apps/ithelp/",
-   //    "authsystem": "/ticketweb/authsystem-server/"
-   // },
-   // 'app' is a url root for the app. The url of the front end
-   //  will be <app>frontend/.
-   //  The url of the app server will be <app>server/.
-   // Static data is served from <app>shared-data/.
-   // 'authsystem' is a url path for the auth system server root. The front end
-   // uses the authsystem to establish
-   // sessions
-   // and fetch app tokens.
-   "vue_app_path_roots": {
-      "app": "/app/",
-      "authsystem": "/authsystem-server/"
-   },
+   // ticketweb_path_root might look like:
+   // "ticketweb_path_root": "/ticketweb/",
+   // The app is served from <ticketweb_path_root>apps/ithelp/frontend/
+   // Static data is provided from <ticketweb_path_root>apps/ithelp/shared-data/
+   // The authsystem server is served from <ticketweb_path_root>authsystem-server/
+   // The API server is served from <ticketweb_path_root>apps/ithelp/server/
+   "ticketweb_path_root": "/",
+   
    "banner": {
        "mode_text": "(development build)",
        "color": "red"
    },
-
 
 
    "login_portal_info":{
@@ -48,7 +35,7 @@
       // 
       // Here, "server_root" is the url of the portal
       // which gets redirected to when sessions expire or authorization fails.
-      // Specifically the browser tab will be redirected to {server_root}/frontend
+      // Specifically the browser tab will be redirected to {server_root}
       "portal_type": "ticketweb",
       "data": {
          "server_root": "https://ourvmlindev-1.ad.queensu.ca/ticketweb_devel_prod_test/loginportal/"

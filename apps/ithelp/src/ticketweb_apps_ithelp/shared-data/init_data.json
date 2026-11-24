@@ -88,7 +88,8 @@
         "psautodeprorpt_ml": "PSAUtoDeproRpt-DL",
         "rm125_hp_lj_p3015": "Room 125 HP LaserJet P3015",
         "rm110_hp_lj_600_m601": "Room 110 HP LaserJet 600 M601",
-        "rm225_hp_lj_600_m601": "Room 225 HP LaserJet 600 M601"
+        "rm225_hp_lj_600_m601": "Room 225 HP LaserJet 600 M601",
+	"jun_awd_officer": "Junior Awards Officer"
     },
     "org_tree": {
         "registrar": [],

@@ -52,14 +52,14 @@ function test_ok(response) {
 
 function extended_fetch(opts,server_path){
    const url = window.location.origin + server_path + "login";
-
+   console.log(url);
    return fetch(url,opts).then(response => response,err=> new ConnectionError(err.message));
 }
 
 
 
 function login(user_id, server_path){
-   
+   console.log(server_path);
    const body = JSON.stringify({
       user_id: user_id
    });

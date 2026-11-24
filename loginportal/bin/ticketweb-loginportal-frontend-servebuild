@@ -16,7 +16,7 @@ if [ ! -d "$FRONTEND_MODULE_PATH" ]; then
     exit 1
 fi
 
-# Load the Frontend Config Payload
+# 3. Load the Frontend Config Payload
 CONFIG_FILE="$CONFIG_DIR/frontend-config.json5"
 if [ ! -f "$CONFIG_FILE" ]; then
     echo "Error: Frontend config file missing at $CONFIG_FILE."
@@ -25,11 +25,9 @@ if [ ! -f "$CONFIG_FILE" ]; then
 fi
 
 echo "Loading frontend configuration into environment..."
-# Exporting this makes it available to Node/Vue during the build/serve process
-export VUE_APP_CONFIG_DATA=$(python3 -m json5 --as-json "$CONFIG_FILE")
-
-
-
+raw_fe_config=$(python3 -m json5 --as-json "$CONFIG_FILE")
+VUE_APP_CONFIG_DATA=$(printf '%s' "$raw_fe_config" | jq -c 'del(.devel_port)')
+export VUE_APP_CONFIG_DATA
 
 verify_npm_reqs()
 {
@@ -78,14 +76,6 @@ if [ "$DEVEL_MODE" = "true" ]; then
         exit 1
     fi
 
-    # Extract the port from the pre-parsed JSON payload
-    VUE_PORT=$(echo "$VUE_APP_CONFIG_DATA" | jq -r '.devel_port')
-
-    if [ -z "$VUE_PORT" ] || [ "$VUE_PORT" == "null" ]; then
-        echo "Error: Could not determine devel_port from frontend configuration." >&2
-        exit 1
-    fi
-
     # Load the Backend Config Payload
     BE_CONFIG_FILE="$CONFIG_DIR/server-config.json5"
     if [ ! -f "$BE_CONFIG_FILE" ]; then
@@ -93,12 +83,28 @@ if [ "$DEVEL_MODE" = "true" ]; then
         echo "Please ensure the installation script completed successfully."
         exit 1
     fi
-    echo "Loading back end configuration into environment..."
+
+    VUE_PORT=$(printf '%s' "$raw_fe_config" | jq -r '.devel_port // empty')
+    if ! [[ "$VUE_PORT" =~ ^[0-9]+$ ]]; then
+        echo "Error: Missing or invalid numeric 'devel_port' in $CONFIG_FILE." >&2
+        exit 1
+    fi
+
+    echo "Loading development configuration into environment..."
     be_config_json=$(python3 -m json5 --as-json "$BE_CONFIG_FILE")
 
-
-
-    export VUE_APP_BE_PORT_NUMBER="$(echo "$be_config_json" | jq -r .port)"
+    VUE_APP_DEVEL_CONFIG=$(printf '%s' "$be_config_json" | jq -ce \
+        --argjson web_server_port "$VUE_PORT" '
+        if (.port == null or .port == "") then
+            error("Missing port in server-config.json5 for VUE_APP_DEVEL_CONFIG")
+        else
+            {
+                web_server_port: $web_server_port,
+                api_port: .port
+            }
+        end
+    ')
+    export VUE_APP_DEVEL_CONFIG
 
     echo "Booting Vue development server on port $VUE_PORT with Hot Module Replacement..."
 

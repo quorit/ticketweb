@@ -42,7 +42,7 @@ class SessionException(Exception):
        super().__init__()
 
     @staticmethod
-    def handle(e, req, resp, params):
+    def handle(req, resp, e, params):
         resp.body=e.description
         resp.content_type=falcon.MEDIA_TEXT
         resp.status=falcon.HTTP_UNAUTHORIZED

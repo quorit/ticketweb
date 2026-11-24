@@ -22,15 +22,15 @@ if ! python3 -m json5 "$server_config_file" > /dev/null 2>&1 || ! python3 -m jso
 fi
 
 # Extract the base path for this specific app and strip any trailing slash
-app_root=$(python3 -m json5 --as-json "$frontend_config_file" | jq -r .vue_app_path_roots.app | sed 's#/*$##')
+ticketweb_root=$(python3 -m json5 --as-json "$frontend_config_file" | jq -r .ticketweb_path_root | sed 's#/*$##')
 
 # Extract the port
 server_port=$(python3 -m json5 --as-json "$server_config_file" | jq -r .port)
 
 # 3. Construct dynamic variables
-frontend_url="${app_root}/frontend"
-server_url="${app_root}/server"
-shared_data_url="${app_root}/shared-data"
+frontend_url="${ticketweb_root}/apps/reporting/frontend"
+server_url="${ticketweb_root}/apps/reporting/server"
+shared_data_url="${ticketweb_root}/apps/reporting/shared-data"
 document_root="${SRV_DIR}"
 
 # 4. Generate the Apache configuration fragment
