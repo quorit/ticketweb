@@ -1,79 +1,110 @@
 <template>
+  <v-menu
+    v-model="dateMenu"
+    :close-on-content-click="false"
+    transition="scale-transition"
+    persistent
+    min-width="auto"
+  >
+    <template #activator="{ props: menuProps }">
+      <v-text-field
+        :model-value="dueDate"
+        maxlength="50"
+        :rules="rules"
+        prepend-icon="mdi-calendar"
+        label="Start date"
+        readonly
+        required
+        clearable
+        v-bind="menuProps"
+        @click:clear="clearDate"
+      />
+    </template>
 
-   
-               <v-menu
-                  ref = "dateMenu"
-                  v-model="dateMenu"
-                  :close-on-content-click="false"
-                  :return-value.sync= "dueDate"
-                  transition="scale-transition"
-                  persistent
-                  min-width="auto"
-                  offset-y
-               >
-                  <template v-slot:activator="slotProps">
-
-                     <v-text-field
-                        maxlength = "50"
-                        v-model = "dueDate"
-                        :rules="rules"
-                        prepend-icon = "mdi-calendar"
-                        label="Start date"
-                        readonly
-                        v-bind = "slotProps.attrs"
-                        v-on = "slotProps.on"
-                        required
-                        clearable/>
-                  </template>
-                  <v-date-picker
-                     v-model= "dueDate"
-                     no-title
-                     scrollable
-                  >
-                     <v-spacer/>
-                     <v-btn
-                        text
-                        color="primary"
-                        @click = "dateMenu = false"
-                     >
-                        Cancel
-                     </v-btn>
-                     <v-btn
-                        text
-                        color = "primary"
-                        @click = "$refs.dateMenu.save(dueDate)"
-                     >
-                        Ok
-                     </v-btn>
-
-                  </v-date-picker>
-   </v-menu>
+    <v-date-picker v-model="pickerDate" hide-header>
+      <template #actions>
+        <v-spacer />
+        <v-btn variant="text" color="primary" @click="cancelDate">
+          Cancel
+        </v-btn>
+        <v-btn variant="text" color="primary" @click="saveDate">
+          Ok
+        </v-btn>
+      </template>
+    </v-date-picker>
+  </v-menu>
 </template>
 
-<script>
-export default {
-    props: {
-        value: String,
-        rules: Array
-    },
-    name: 'DateMenu',
-    data: function () {
-         return {
-            dueDate: this.value,
-            dateMenu: false,
-         }
-    },
-    watch: {
-         value(v){
-            if(v != this.dueDate){
-               this.dueDate=v;
-            }
-         },
-         dueDate: function (){
-            if (this.value != this.dueDate){
-               this.$emit('input',this.dueDate);
-            }
-         },
+<script setup>
+import { ref, watch } from "vue";
+
+const props = defineProps({
+  modelValue: {
+    type: String,
+    default: null
+  },
+  rules: {
+    type: Array,
+    default: () => []
+  }
+});
+
+const emit = defineEmits(["update:modelValue"]);
+
+const dueDate = ref(props.modelValue);
+const pickerDate = ref(parseIsoDate(props.modelValue));
+const dateMenu = ref(false);
+
+function parseIsoDate(str) {
+  if (!str) return null;
+  const parts = str.split("-").map(Number);
+  if (parts.length !== 3 || parts.some(Number.isNaN)) return null;
+  return new Date(parts[0], parts[1] - 1, parts[2]);
+}
+
+function formatIsoDate(date) {
+  if (!(date instanceof Date) || Number.isNaN(date.getTime())) return null;
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+watch(
+  () => props.modelValue,
+  (v) => {
+    if (v !== dueDate.value) {
+      dueDate.value = v;
+      pickerDate.value = parseIsoDate(v);
     }
+  }
+);
+
+watch(dateMenu, (isOpen) => {
+  if (isOpen) {
+    pickerDate.value = parseIsoDate(dueDate.value);
+  }
+});
+
+function saveDate() {
+  const formatted = formatIsoDate(pickerDate.value);
+  dueDate.value = formatted;
+  if (formatted !== props.modelValue) {
+    emit("update:modelValue", formatted);
+  }
+  dateMenu.value = false;
+}
+
+function cancelDate() {
+  pickerDate.value = parseIsoDate(dueDate.value);
+  dateMenu.value = false;
+}
+
+function clearDate() {
+  dueDate.value = null;
+  pickerDate.value = null;
+  if (props.modelValue !== null) {
+    emit("update:modelValue", null);
+  }
 }
 </script>

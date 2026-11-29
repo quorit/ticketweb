@@ -131,10 +131,21 @@ function submit_data(json,
 }
 
 
+export {
+  submit_data,
+  fetch_init_data,
+  ConnectionError,
+  HTTPResponseError,
+  NetworkError,
+  get_user_data
+};
 
+export default {
+  submit_data,
+  fetch_init_data,
+  ConnectionError,
+  HTTPResponseError,
+  NetworkError,
+  get_user_data
+};
 
-
-module.exports = {submit_data, fetch_init_data,
-        ConnectionError,HTTPResponseError,NetworkError,get_user_data
-      
-      }

@@ -1,134 +1,119 @@
 <template>
+  <v-list>
+    <v-list-item class="custom_list_top">
+      <template #prepend>
+        <v-list-item-action start>
+          <v-tooltip location="bottom">
+            <template #activator="{ props: tooltipProps }">
+              <v-btn
+                color="primary"
+                icon
+                variant="text"
+                v-bind="tooltipProps"
+                @click="select_all"
+              >
+                <v-icon>mdi-check</v-icon>
+              </v-btn>
+            </template>
+            <span>Select all items</span>
+          </v-tooltip>
+        </v-list-item-action>
+      </template>
 
-    <v-list shaped>
-        <v-list-item class="custom_list_top">
-            <v-list-item-action>
-                <v-tooltip bottom>
-                    <template v-slot:activator="{ on, attrs }">
-                        <v-btn 
-                         color="primary" 
-                         icon 
-                         @click="select_all"
-                         v-bind="attrs"
-                         v-on="on">
-                            <v-icon>
-                                mdi-check
-                            </v-icon>
-                        </v-btn>
-                    </template>
-                    <span>Select all items</span>
-                </v-tooltip>
-                
-            </v-list-item-action>
-             <v-list-item-content class="custom_list_top">
-                    <v-list-item-title  v-text="heading"/>
-            </v-list-item-content>
-        </v-list-item>
-        <v-list-item-group v-model="selected_internal" multiple mandatory> 
-            <v-list-item
-                v-for = "item in Object.keys(list_vals)"
-                v-bind:key = "item"
-            >
-                <template v-slot:default="{ active }">
-                    <v-list-item-action>
-                        <v-checkbox color="primary" :input-value="active" readonly/>
-                    </v-list-item-action>
-                     <v-list-item-content>
-                           
-                           <v-list-item-subtitle  v-text="list_vals[item]"/>
-                    </v-list-item-content>
-                </template>
+      <v-list-item-title>{{ heading }}</v-list-item-title>
+    </v-list-item>
 
-            </v-list-item>
+    <v-list-item
+      v-for="item in list_keys"
+      :key="item"
+      rounded="e-xl"
+      :active="selected_keys.includes(item)"
+      @click="toggle_item(item)"
+    >
+      <template #prepend>
+        <v-list-item-action start>
+          <v-checkbox-btn
+            color="primary"
+            :model-value="selected_keys.includes(item)"
+            @click.stop="toggle_item(item)"
+          />
+        </v-list-item-action>
+      </template>
 
-        </v-list-item-group>
-    </v-list>
-
+      <v-list-item-subtitle>{{ list_vals[item] }}</v-list-item-subtitle>
+    </v-list-item>
+  </v-list>
 </template>
 
+<script setup>
+import { computed, ref, watch } from "vue";
 
+const props = defineProps({
+  list_data: {
+    type: Object,
+    required: true
+  },
+  modelValue: {
+    type: Array,
+    default: () => []
+  }
+});
 
+const emit = defineEmits(["update:modelValue"]);
 
-<script>
+const heading = computed(() => props.list_data?.heading ?? "");
+const list_vals = computed(() => props.list_data?.items ?? {});
+const list_keys = computed(() => Object.keys(list_vals.value));
 
+const selected_keys = ref([]);
 
-export default {
-    props: {
-        list_data: Object,
-        // this will look like
-        // {
-        //    "heading": "Application statuses",
-        //    "items": {
-        //        "application": "Application",
-        //        "offered": "Offered",
-        //        "accepted": "Accepted"
-        //    }     
-        // }
+function emit_if_changed() {
+  if (JSON.stringify(selected_keys.value) !== JSON.stringify(props.modelValue)) {
+    emit("update:modelValue", [...selected_keys.value]);
+  }
+}
 
-        value: Array
+watch(
+  () => props.modelValue,
+  (v) => {
+    const incoming = Array.isArray(v)
+      ? v.filter((key) => list_keys.value.includes(key))
+      : [];
 
-    },
-    name: 'MandatoryList',
-    data: function () {
-        return {
-            heading: this.list_data.heading,
-            list_vals: this.list_data.items,
-            selected_internal: []
-        };
-    },
-    watch: {
-        selected_internal: {
-            handler: function() {
-                var result=[];
-                var list_keys = Object.keys(this.list_vals);
-                for (var i=0; i< this.selected_internal.length;i++){
-                    result.push(list_keys[this.selected_internal[i]])
-                }
-                if(JSON.stringify(result)!=JSON.stringify(this.value)){
-                    this.$emit('input',result);
-                }
-            },
-            deep: true
-        },
-        value: function(v){
-            var i;
-            var ideal_selected_internal=[];
-            const keys = Object.keys(this.list_vals);
-            var index;
-            var key;
-            for (i=0;i<v.length;i++){
-                key = v[i];
-                index = keys.indexOf(key);
-                ideal_selected_internal.push(index);
+    if (incoming.length === 0 && list_keys.value.length > 0) {
+      selected_keys.value = [list_keys.value[0]];
+      emit_if_changed();
+      return;
+    }
 
-            }
-            if (JSON.stringify(ideal_selected_internal)!=JSON.stringify(this.selected_internal)){
-                this.selected_internal=ideal_selected_internal;
-            }
+    if (JSON.stringify(incoming) !== JSON.stringify(selected_keys.value)) {
+      selected_keys.value = [...incoming];
+    }
+  },
+  { immediate: true, deep: true }
+);
 
-        }
-    },
-    methods: {
-        select_all: function (){
-            this.selected_internal=[];
+function toggle_item(key) {
+  const idx = selected_keys.value.indexOf(key);
+  if (idx !== -1) {
+    if (selected_keys.value.length <= 1) {
+      return;
+    }
+    selected_keys.value.splice(idx, 1);
+  } else {
+    selected_keys.value.push(key);
+  }
+  emit_if_changed();
+}
 
-            var i;
-            var list_keys = Object.keys(this.list_vals);
-            for (i=0;i<list_keys.length;i++){
-                this.selected_internal.push(i);
-                      
-            }
-        }
-    }   
-    
+function select_all() {
+  selected_keys.value = [...list_keys.value];
+  emit_if_changed();
 }
 </script>
 
-
-<!-- Add "scoped" attribute to limit CSS to this component only -->
 <style scoped>
-.custom_list_top{
-    background-color: var(--v-success-lighten4);
+.custom_list_top {
+  background-color: rgba(var(--v-theme-success), 0.12);
 }
-
 </style>

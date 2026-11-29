@@ -13,25 +13,3 @@
 
 
 
-
-<script>
-
-
-
-
-
-
-export default {
-    name: 'HomeView',
-
-    data: function() {
-       return {
-       };
-    },
-    methods: {
-    }
-}
-</script>
-
-
-<!-- Add "scoped" attribute to limit CSS to this component only -->

@@ -1,5 +1,4 @@
-const devel_mode = process.env.NODE_ENV === 'development';
-// devel_mode = false; //only because I am testing the queen's web portal.
+
 
 class NetworkError extends Error {
    constructor(message) {
@@ -171,16 +170,24 @@ function delete_session(authsystem_path,app_name){
 }
 
 
+export {
+  get_app_token,
+  delete_session,
+  SessionAuthenticationError,
+  ConnectionError,
+  HTTPResponseError,
+  NetworkError,
+  getIdToken_ms
+};
 
 
+export default {
+  get_app_token,
+  delete_session,
+  SessionAuthenticationError,
+  ConnectionError,
+  HTTPResponseError,
+  NetworkError,
+  getIdToken_ms
+};
 
-module.exports = {get_app_token, 
-        // login_session, 
-        delete_session,
-        SessionAuthenticationError, 
-        ConnectionError,
-        HTTPResponseError,
-        NetworkError,
-        getIdToken_ms
-      
-      }

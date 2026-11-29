@@ -1,211 +1,170 @@
 <template>
-  
-   <v-stepper-content 
-     :step="step_num">
-   <v-container>
-      <v-form v-if="!submission_step"
-          ref="form"
-          v-model="form_valid"
-          lazy-evaluation>
-
-
-
-         <slot/>
+  <v-stepper-vertical-item
+    :value="Number(step_num)"
+    :title="title"
+    :complete="complete"
+    color="primary"
+    hide-actions
+    eager
+  >
+    <v-container>
+      <v-form v-if="!submission_step" ref="form" v-model="form_valid">
+        <slot />
       </v-form>
-      <slot v-else/>
-      
-
-         <v-row>
-            <v-col cols="12">
-               <v-btn v-if="parseInt(step_num)>1"
-                  class="ma-2"
-                  @click="prev_page"
-                  :disabled="processing_request">
-                  PREVIOUS PAGE
-               </v-btn>
-
-
-               <v-btn v-if="submission_step"
-                  ref="submitnext"
-                  class="ma-2"
-                  @click="submit_ticket"
-                  :disabled="processing_request">
-                  {{ submit_button_label }}
-               </v-btn>
-               <v-btn v-else
-                  ref="submitnext"
-                  class="ma-2"
-                  @click="next_page_plus">
-                  NEXT PAGE
-               </v-btn>
-            </v-col>
-         </v-row>
-        
+      <slot v-else />
 
       <v-row>
-         <v-col cols="12">
-            <v-alert type="error" v-if="submit_fail" v-model="submit_fail" dismissible  close-text="Close Alert">
-               <ErrorDiv
-                 :error_obj="submit_error">
+        <v-col cols="12">
+          <v-btn
+            v-if="Number(step_num) > 1"
+            class="ma-2"
+            :disabled="processing_request"
+            @click="prev_page"
+          >
+            PREVIOUS PAGE
+          </v-btn>
 
-               </ErrorDiv>
-            </v-alert>
-         </v-col>
+          <v-btn
+            v-if="submission_step"
+            ref="submitnext"
+            class="ma-2"
+            :disabled="processing_request"
+            @click="submit_ticket"
+          >
+            {{ submit_button_label }}
+          </v-btn>
+          <v-btn
+            v-else
+            ref="submitnext"
+            class="ma-2"
+            @click="next_page_plus"
+          >
+            NEXT PAGE
+          </v-btn>
+        </v-col>
       </v-row>
 
-   </v-container>
-   </v-stepper-content>
-
-
+      <v-row>
+        <v-col cols="12">
+          <v-alert
+            v-model="submit_fail"
+            type="error"
+            closable
+            close-label="Close Alert"
+          >
+            <ErrorDiv v-if="submit_error" :error_obj="submit_error" />
+          </v-alert>
+        </v-col>
+      </v-row>
+    </v-container>
+  </v-stepper-vertical-item>
 </template>
 
+<script setup>
+import { ref } from "vue";
+import { useRouter } from "vue-router";
+import authsystem_network from "authsystem_network";
+import rt_network from "rt_network";
+import { FormValidationError } from "../js_extra/web_project_error.js";
+import ErrorDiv from "./ErrorDiv.vue";
 
+const config_data = JSON.parse(import.meta.env.VUE_APP_CONFIG_DATA);
+const authsystem_path = config_data.ticketweb_path_root + "authsystem-server/";
+const app_server_path = config_data.ticketweb_path_root + "apps/ithelp/server/";
 
-<script>
-  
+const props = defineProps({
+  step_num: [Number, String],
+  title: String,
+  complete: {
+    type: Boolean,
+    default: false
+  },
+  next_page: Function,
+  prev_page: Function,
+  submit_button_label: String,
+  submission_data: Object,
+  submission_step: {
+    type: Boolean,
+    default: false
+  }
+});
 
-const authsystem_network = require ("authsystem_network");
-const rt_network = require ("rt_network");
+const emit = defineEmits(["ticket_id_set"]);
+const router = useRouter();
 
+const form = ref(null);
+const submitnext = ref(null);
+const form_valid = ref(true);
+const processing_request = ref(false);
+const submit_fail = ref(false);
+const submit_error = ref(null);
+const ticket_id = ref(null);
 
-import {FormValidationError} from '../js_extra/web_project_error.js'
-import ErrorDiv from './ErrorDiv.vue'
-
-const config_data = JSON.parse(process.env.VUE_APP_CONFIG_DATA);
-
-
-const authsystem_path = config_data.ticketweb_path_root + 'authsystem-server/';
-const app_server_path = config_data.ticketweb_path_root + 'apps/ithelp/server/';
-
-
-export default {
-   name: 'StepShell',
-   components: {
-      ErrorDiv
-   },
-   props: {
-        step_num: [Number,String],
-        next_page: Function,
-        prev_page: Function,
-        submit_button_label: String,
-        submission_data: Object,
-        submission_step: {
-           type: Boolean,
-           default: false
-        },
-   },
-   data: function() {
-
-
-      return {
-         response_text: '',         
-         form_valid: true,
-         processing_request: false,
-         submit_fail: false,
-         submit_error: null,
-         devel_mode: process.env.NODE_ENV === 'development',
-         ticket_id: null,
-      };
-   },
-   methods: {
-      
-
-      validate_form: function (){
-         return (new Promise((resolve,reject)=>{
-            var validation_result;
-            
-            validation_result = this.$refs.form.validate()  
-
-            //const validation_result = this.validateFunc(page_num)();
-            if (validation_result){
-               resolve(true);  
-            }else{
-               const err= new FormValidationError();
-               reject(err)
-            }
-         }));
-      },
-
-   
-      next_page_plus: async function () {
-
-
-         this.submit_fail=false;
-         await new Promise(r => setTimeout(r, 1));
-         //The reason for this nonsense is this github issue
-         //https://github.com/vuetifyjs/vuetify/issues/7329
-         //without this you can enter stuff in a combobox, and *before hitting enter*
-         //hit "next page". When you do that the rules for the combobox are checked
-         //*after* and form.validate returns *true* even though it should return false.
-         //Sleeping just one milisecond seems to deal with this.
-
-         const validation_result=this.$refs.form.validate();
-         if(validation_result){
-            this.next_page();
-         }else{
-            this.submit_error=new FormValidationError();
-            this.processing_request=false;
-            this.submit_fail=true;
-         }
-      },
-      submit_ticket: async function () {
-         this.processing_request=true;
-         this.submit_fail=false;
-         var response_json=null;
-
-
-
-
-         try {
-            
-
-            response_json = await authsystem_network.get_app_token(authsystem_path,"ithelp")
-                            .then(response => rt_network.submit_data(this.submission_data.json,
-                                                           this.submission_data.attachments,
-                                                           "onboarding",
-                                                           response.jwt_token,
-                                                           app_server_path));
-         } catch(e){
-            if (e instanceof authsystem_network.SessionAuthenticationError){
-               //this should cover...missing session cookie, expired session
-               //anyhitng that would result in an "401 Unauthorized". Don't forget that
-               //the language of 'Unauthorized' in HTTP codes is wrong
-               //and really refers to authentication problems.
-               this.$router.go();
-            } else {
-               this.submit_error=e;
-               this.processing_request=false;
-               this.submit_fail=true;
-            }
-            return;
-         }
-         this.ticket_id = response_json.id
-         this.processing_request=false;
-         this.$emit('ticket_id_set',this.ticket_id);
-      },
-      reset_step(){            
-         if(!this.submission_step){
-            console.log("yolo")
-            const form_ref=this.$refs.form;
-            form_ref.resetValidation();
-         }else{
-            this.ticket_id=null;
-         }
-         this.submit_fail=false;
-      }
-      
-   },
-   computed:{
-           
-   },
-   watch:{
-   },
-   mounted: function() {
-   }
+async function validate_form() {
+  const { valid } = await form.value.validate();
+  if (!valid) {
+    throw new FormValidationError();
+  }
+  return true;
 }
+
+async function next_page_plus() {
+  submit_fail.value = false;
+  await new Promise((r) => setTimeout(r, 1));
+
+  const { valid } = await form.value.validate();
+  if (valid) {
+    props.next_page();
+  } else {
+    submit_error.value = new FormValidationError();
+    processing_request.value = false;
+    submit_fail.value = true;
+  }
+}
+
+async function submit_ticket() {
+  processing_request.value = true;
+  submit_fail.value = false;
+  let response_json = null;
+
+  try {
+    const auth_response = await authsystem_network.get_app_token(authsystem_path, "ithelp");
+    response_json = await rt_network.submit_data(
+      props.submission_data.json,
+      props.submission_data.attachments,
+      "onboarding",
+      auth_response.jwt_token,
+      app_server_path
+    );
+  } catch (e) {
+    if (e instanceof authsystem_network.SessionAuthenticationError) {
+      router.go(0);
+    } else {
+      submit_error.value = e;
+      processing_request.value = false;
+      submit_fail.value = true;
+    }
+    return;
+  }
+
+  ticket_id.value = response_json.id;
+  processing_request.value = false;
+  emit("ticket_id_set", ticket_id.value);
+}
+
+function reset_step() {
+  if (!props.submission_step) {
+    form.value?.resetValidation();
+  } else {
+    ticket_id.value = null;
+  }
+  submit_fail.value = false;
+}
+
+defineExpose({
+  validate_form,
+  next_page_plus,
+  submit_ticket,
+  reset_step
+});
 </script>
-
-
-
-
-
