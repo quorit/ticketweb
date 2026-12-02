@@ -61,7 +61,7 @@
 </template>
 
 <script setup>
-import { ref } from "vue";
+import { nextTick, ref } from "vue";
 import { useRouter } from "vue-router";
 import authsystem_network from "authsystem_network";
 import rt_network from "rt_network";
@@ -152,13 +152,15 @@ async function submit_ticket() {
   emit("ticket_id_set", ticket_id.value);
 }
 
-function reset_step() {
+async function reset_step() {
+  submit_fail.value = false;
   if (!props.submission_step) {
-    form.value?.resetValidation();
+    await nextTick();
+    await nextTick();
+    await form.value?.resetValidation();
   } else {
     ticket_id.value = null;
   }
-  submit_fail.value = false;
 }
 
 defineExpose({

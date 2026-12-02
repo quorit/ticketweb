@@ -1,16 +1,13 @@
-import Vue from 'vue'
-import App from './App.vue'
-import router from './router'
-import vuetify from './plugins/vuetify'
-import store from './store'
+import { createApp } from "vue";
+import { createPinia } from "pinia";
+import App from "./App.vue";
+import router from "./router";
+import vuetify from "./plugins/vuetify";
 
+const app = createApp(App);
 
-Vue.config.productionTip = false
+app.use(createPinia());
+app.use(router);
+app.use(vuetify);
 
-
-new Vue({
-  router,
-  vuetify,
-  store,
-  render: h => h(App)
-}).$mount('#app')
+app.mount("#app");

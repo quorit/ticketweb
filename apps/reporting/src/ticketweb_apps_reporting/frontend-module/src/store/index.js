@@ -1,42 +1,27 @@
-import Vue from 'vue'
-import Vuex from 'vuex'
+import { ref } from "vue";
+import { defineStore } from "pinia";
+import rt_network from "rt_network";
 
-const rt_network = require("rt_network");
-
-Vue.use(Vuex)
-
-
-
-
-const config_data = JSON.parse(process.env.VUE_APP_CONFIG_DATA);
-
+const config_data = JSON.parse(import.meta.env.VUE_APP_CONFIG_DATA);
 const shared_data_path = config_data.ticketweb_path_root + "apps/reporting/shared-data/";
 
-export default new Vuex.Store({
-  state: {
-    init_data: null,    //this will be an object after beeing loaded
-    user_data: null
-  },
-  mutations: {
-    set_init_data(state,init_data){
-      state.init_data = init_data;
-    },
-    set_user_data(state,user_data){
-      state.user_data = user_data;
-    }
-  },
-  
-  actions: {
-    async set_init_data(context){
+export const useAppStore = defineStore("app", () => {
+  const init_data = ref(null);
+  const user_data = ref(null);
 
-      const init_data = await rt_network.fetch_init_data(shared_data_path);
-      return await new Promise((resolve) => {
-        context.commit('set_init_data', init_data);
-        resolve(true);
-      });
-    }
-
-  },
-  modules: {
+  function set_user_data(data) {
+    user_data.value = data;
   }
-})
+
+  async function load_init_data() {
+    init_data.value = await rt_network.fetch_init_data(shared_data_path);
+    return true;
+  }
+
+  return {
+    init_data,
+    user_data,
+    set_user_data,
+    load_init_data
+  };
+});

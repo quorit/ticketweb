@@ -1,189 +1,157 @@
 <template>
-    <v-input 
-     :rules="progsSelectRules"
-     :value="value"
-     >
-     <v-container :style="{'border-style':'solid','border-width':'2px','border-radius':'5px','padding':'3px'}">
-        <v-card tile :style="{'border-style':'solid'}"> 
-            <v-card-title class="text-h4">
-                Programs
-            </v-card-title>
-            <v-toolbar color="primary lighten-2">
-                <v-toolbar-title>First year</v-toolbar-title>
-            </v-toolbar>
-            <v-container>
-                <v-row>
-                    <v-col cols="6"
-                     v-for = "faculty in Object.keys(faculties)"
-                     :key = "faculty">
-                        <SelectList
-                         :list_data="{ heading: faculty, items: faculties[faculty] }"
-                         v-model = "progs_selected_by_faculty[faculty]"
-                         :list_vals = "faculties[faculty]"> 
-                        </SelectList>
-                    </v-col>
-                </v-row>
-            </v-container>
-            <v-toolbar color="primary lighten-2">
-                <v-toolbar-title>Upper Year</v-toolbar-title>
-            </v-toolbar>
-            <v-card-text>
-            <v-combobox
-                  v-model="upper_year_progs_selected"
-                  :items="[]"
-                  multiple
-                  chips
-                  deletable-chips
-               >
-                  <template v-slot:label>
-                     Enter programs manually here.
-                  </template>
-               </v-combobox>
-           </v-card-text>
-        </v-card>
+  <v-input :rules="progsSelectRules" :model-value="modelValue">
+    <v-container class="programs-border-box">
+      <v-card rounded="0">
+        <v-card-title class="text-h4">
+          Programs
+        </v-card-title>
+        <v-toolbar color="blue-lighten-2">
+          <v-toolbar-title>First year</v-toolbar-title>
+        </v-toolbar>
+        <v-container>
+          <v-row>
+            <v-col
+              v-for="faculty in Object.keys(faculties)"
+              :key="faculty"
+              cols="6"
+            >
+              <SelectList
+                v-model="progs_selected_by_faculty[faculty]"
+                :list_data="{ heading: faculty, items: faculties[faculty] }"
+              />
+            </v-col>
+          </v-row>
+        </v-container>
+        <v-toolbar color="blue-lighten-2">
+          <v-toolbar-title>Upper Year</v-toolbar-title>
+        </v-toolbar>
+        <v-card-text>
+          <v-combobox
+            v-model="upper_year_progs_selected"
+            :items="[]"
+            multiple
+            chips
+            closable-chips
+          >
+            <template #label>
+              Enter programs manually here.
+            </template>
+          </v-combobox>
+        </v-card-text>
+      </v-card>
     </v-container>
-    </v-input>
+  </v-input>
 </template>
 
+<script setup>
+import { ref, watch } from "vue";
+import SelectList from "../components/SelectList.vue";
 
-<script>
-import SelectList from '../components/SelectList.vue'
+const props = defineProps({
+  modelValue: {
+    type: Object,
+    default: () => ({})
+  },
+  faculties: {
+    type: Object,
+    required: true
+  },
+  heading: String
+});
 
-export default {
-    name: 'MultiSelect',
-    components: { 
-      SelectList,
-    },
-    props: {
-        value: Object,
-        // this can look like this
-        // {
-        //     first_year: {
-        //          "FHS": ['QH'],
-        //          "BISC": ['QIH','QIA']
-        //     }
-        //     upper_year: ['freehand text 1','freehand text 2']
-        // }
-        // the 'first_year' field won't exist in the object if the list would be empty.
-        // The equivalent is true of the 'upper_year' field.
+const emit = defineEmits(["update:modelValue"]);
 
-        faculties: Object,
-        // faculties should look something like this
-        // "FHS": {
-        //    "QH": "Health Sciences (QH)",
-        //    "QN": "Nursing (QN)"
-        // },
-        // "BISC": {
-        //    "QIH": "BISC Health Sci (QIH)",
-        //    "QIA": "BISC Arts (QIA)",
-        //    "QIS": "BISC Science (QIS)",
-        //    "QIB": "BISC ConEd/Arts (QIB)",
-        //    "QIF": "BISC ConEd/Science (QIF)"
-        // },
-        // "FEAS":{
-        //    "QE": "Engineering (QE)",
-        //    "QEC": "Engineering, Elec & Comp (QEC)",
-        //    "QEM": "Mechatronic and Robotics (QEM)"
-        // }
-
-        heading: String,
-        
-    },
-    data: function() {
-        var progs_selected_by_faculty = {};
-        for (const faculty in this.faculties){
-            progs_selected_by_faculty[faculty]=[];
-        }
-        return {
-            progs_selected_by_faculty: progs_selected_by_faculty,
-            progsSelectRules: [
-                v => {
-                        if (!("first_year" in v) && !("upper_year" in v) ){
-                            //this.general_error_state=true;
-                            return "You must specify one or more programs.";
-                        } else {
-                            return true;
-                        }
-                }
-            ],
-            upper_year_progs_selected: [],
-        }
-
-    },
-    methods:{
-        say: function(v){
-            alert(v);
-        },
-        set_model_maybe: function(){
-            var emit_result = {};
-            var first_year_selected = false;
-            var faculty;
-            for (faculty in this.progs_selected_by_faculty){
-                const progs_selected = this.progs_selected_by_faculty[faculty];
-                if (progs_selected.length > 0){
-                    first_year_selected = true;
-                }
-            }
-            if (first_year_selected){
-                emit_result.first_year = {};
-                for (faculty in this.progs_selected_by_faculty){
-                    const progs_selected = this.progs_selected_by_faculty[faculty];
-                    if (progs_selected.length > 0){
-                        emit_result.first_year[faculty]=[...progs_selected];
-                    }   
-                }
-            }
-            if(this.upper_year_progs_selected.length > 0){
-                emit_result.upper_year = [...this.upper_year_progs_selected];
-            }
-            if (JSON.stringify(this.emit_result) != JSON.stringify(this.value)){
-                this.$emit("input",emit_result);
-            }
-        }
-    },
-    computed: {
-        progs_selected_txt: function(){
-            return JSON.stringify(this.value);
-        }
-    },
-
-    watch: {
-        value(v) {
-            var ideal_progs_selected_by_faculty = {};
-            var faculty;
-            for (faculty in this.faculties){
-                ideal_progs_selected_by_faculty[faculty]=[];
-            }
-            if ("first_year" in v){
-                for (faculty in v.first_year){
-                    ideal_progs_selected_by_faculty[faculty]=[...v.first_year[faculty]];
-                }
-            }
-            if(JSON.stringify(ideal_progs_selected_by_faculty)!=JSON.stringify(this.progs_selected_by_faculty)){
-                this.progs_selected_by_faculty=ideal_progs_selected_by_faculty;
-            }
-            var ideal_upper_year_progs_selected=[];
-            if ("upper_year" in v){
-                ideal_upper_year_progs_selected = [...v.upper_year];
-            }
-            if(JSON.stringify(ideal_upper_year_progs_selected) != JSON.stringify(this.upper_year_progs_selected)){
-                this.upper_year_progs_selected = ideal_upper_year_progs_selected;
-            }
-
-
-        },
-        progs_selected_by_faculty: {
-            handler: function() {
-                this.set_model_maybe();
-            },
-            deep: true
-        },
-        upper_year_progs_selected: function(){
-            this.set_model_maybe();
-        }
-        //we really should be watching on value too and setting progs_selected_by_faculy
-         //when value changes, to make the 2-way bind actually work but we aren't ever
-         //using the two-way ness so I didn't bother to implement this.
-    }
+function emptyByFaculty() {
+  const result = {};
+  for (const faculty in props.faculties) {
+    result[faculty] = [];
+  }
+  return result;
 }
+
+const progs_selected_by_faculty = ref(emptyByFaculty());
+const upper_year_progs_selected = ref([]);
+
+const progsSelectRules = [
+  (v) => {
+    if (!v || (!("first_year" in v) && !("upper_year" in v))) {
+      return "You must specify one or more programs.";
+    }
+    return true;
+  }
+];
+
+function set_model_maybe() {
+  const emit_result = {};
+  let first_year_selected = false;
+
+  for (const faculty in progs_selected_by_faculty.value) {
+    if (progs_selected_by_faculty.value[faculty].length > 0) {
+      first_year_selected = true;
+      break;
+    }
+  }
+
+  if (first_year_selected) {
+    emit_result.first_year = {};
+    for (const faculty in progs_selected_by_faculty.value) {
+      const progs_selected = progs_selected_by_faculty.value[faculty];
+      if (progs_selected.length > 0) {
+        emit_result.first_year[faculty] = [...progs_selected];
+      }
+    }
+  }
+
+  if (upper_year_progs_selected.value.length > 0) {
+    emit_result.upper_year = [...upper_year_progs_selected.value];
+  }
+
+  if (JSON.stringify(emit_result) !== JSON.stringify(props.modelValue)) {
+    emit("update:modelValue", emit_result);
+  }
+}
+
+watch(
+  () => props.modelValue,
+  (v) => {
+    const val = v || {};
+    const ideal_by_faculty = emptyByFaculty();
+
+    if ("first_year" in val) {
+      for (const faculty in val.first_year) {
+        ideal_by_faculty[faculty] = [...val.first_year[faculty]];
+      }
+    }
+    if (
+      JSON.stringify(ideal_by_faculty) !==
+      JSON.stringify(progs_selected_by_faculty.value)
+    ) {
+      progs_selected_by_faculty.value = ideal_by_faculty;
+    }
+
+    const ideal_upper_year = "upper_year" in val ? [...val.upper_year] : [];
+    if (
+      JSON.stringify(ideal_upper_year) !==
+      JSON.stringify(upper_year_progs_selected.value)
+    ) {
+      upper_year_progs_selected.value = ideal_upper_year;
+    }
+  },
+  { immediate: true, deep: true }
+);
+
+watch(progs_selected_by_faculty, set_model_maybe, { deep: true });
+watch(upper_year_progs_selected, set_model_maybe, { deep: true });
 </script>
+
+<style scoped>
+.programs-border-box {
+  border: 2px solid currentColor;
+  border-radius: 5px;
+  padding: 3px;
+}
+
+.v-input--error .programs-border-box {
+  border-color: rgb(var(--v-theme-error));
+}
+</style>

@@ -1,66 +1,46 @@
 <template>
-    
-    <v-container>
-        <div class="text-center">
-        <v-icon
-             x-large
-             color="red"
-
-            >
-                mdi-alert
-            </v-icon>
-        </div>
-        <ErrorDiv :error_obj="props_to_error()">
-
-        </ErrorDiv>
-    </v-container>
-    
+  <v-container>
+    <div class="text-center">
+      <v-icon size="x-large" color="red">
+        mdi-alert
+      </v-icon>
+    </div>
+    <ErrorDiv :error_obj="error_obj" />
+  </v-container>
 </template>
 
+<script setup>
+import { computed } from "vue";
+import rt_network from "rt_network";
+import authsystem_network from "authsystem_network";
+import ErrorDiv from "../components/ErrorDiv.vue";
 
+const props = defineProps({
+  error_type: String,
+  status_code: [String, Number]
+});
 
-
-<script>
-
-const rt_network = require("rt_network");
-
-const authsystem_network = require ("authsystem_network");
-
-import ErrorDiv from '../components/ErrorDiv.vue'
-
-
-export default {
-    name: 'ErrorPage',
-    props: {
-        error_type: String,
-        status_code: String
-    },
-    components: {
-      ErrorDiv
-    },
-    data: function() {
-       return {
-       };
-    },
-    methods: {
-        props_to_error: function(){
-            if (this.error_type=='SessionAuthenticationError'){
-                return new authsystem_network.SessionAuthenticationError("");
-            }else if (this.error_type=='AuthSystemHTTPResponseError'){
-                return new authsystem_network.HTTPResponseError(parseInt(this.status_code),"")
-            }else if (this.error_type=='AuthSystemConnectionError'){
-                return new authsystem_network.ConnectionError("");
-            }else if (this.error_type=='RT_HTTPResponseError'){
-                return new rt_network.HTTPResponseError(parseInt(this.status_code),"")
-            }else if (this.error_type=='RT_ConnectionError'){
-                return new rt_network.ConnectionError("");
-            }else{
-                return new Error("");
-            }
-        }
-
-    }
-}
+const error_obj = computed(() => {
+  if (props.error_type === "SessionAuthenticationError") {
+    return new authsystem_network.SessionAuthenticationError("");
+  } else if (props.error_type === "AuthSystemHTTPResponseError") {
+    return new authsystem_network.HTTPResponseError(
+      parseInt(props.status_code, 10),
+      ""
+    );
+  } else if (props.error_type === "AuthSystemConnectionError") {
+    return new authsystem_network.ConnectionError("");
+  } else if (props.error_type === "RT_HTTPResponseError") {
+    return new rt_network.HTTPResponseError(
+      parseInt(props.status_code, 10),
+      ""
+    );
+  } else if (props.error_type === "RT_ConnectionError") {
+    return new rt_network.ConnectionError("");
+  } else {
+    return new Error("");
+  }
+});
 </script>
 
 

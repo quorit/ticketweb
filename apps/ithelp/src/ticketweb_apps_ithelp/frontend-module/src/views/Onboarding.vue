@@ -107,14 +107,7 @@
               :model-value="job_title_ids"
               :rules="[(v) => (v && v.length > 0) || 'You must select a job title']"
             >
-              <v-container
-                :style="{
-                  borderStyle: 'solid',
-                  borderWidth: '2px',
-                  borderRadius: '5px',
-                  padding: '3px'
-                }"
-              >
+              <v-container class="job-tree-border-box">
                 <v-treeview
                   v-model:activated="job_title_ids"
                   v-model:opened="opened_tree_nodes"
@@ -781,7 +774,8 @@ function prev_page() {
   step_num.value--;
 }
 
-function clear_func() {
+async function clear_func() {
+  date_menu.value = false;
   start_date.value = "";
   picker_date.value = null;
   job_title_ids.value = [];
@@ -808,9 +802,11 @@ function clear_func() {
   spec_software_items.value = [];
   shared_emails.value = [];
 
-  for (const stepRef of [step1, step2, step3, step4, step5, step6, step7, step8, step9, step10]) {
-    stepRef.value?.reset_step();
-  }
+  await Promise.all(
+    [step1, step2, step3, step4, step5, step6, step7, step8, step9, step10].map(
+      (stepRef) => stepRef.value?.reset_step()
+    )
+  );
 }
 
 const xlat = computed(() => store.init_data.xlat);
@@ -966,3 +962,16 @@ watch(work_model_selection, (new_val, old_val) => {
   }
 });
 </script>
+
+
+<style scoped>
+.job-tree-border-box {
+  border: 2px solid currentColor;
+  border-radius: 5px;
+  padding: 3px;
+}
+
+.v-input--error .job-tree-border-box {
+  border-color: rgb(var(--v-theme-error));
+}
+</style>

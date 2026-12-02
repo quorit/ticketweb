@@ -9,11 +9,11 @@
         v-if="route.name !== 'login' && route.name !== 'error_page' && store.user_data"
       >
         <template #activator="{ props }">
-          <v-btn color="primary" variant="elevated" v-bind="props">
+          <v-btn color="primary" variant="elevated" class="me-2" v-bind="props">
             logged in as {{ store.user_data.net_id }}
           </v-btn>
         </template>
-        <v-btn class="ma-2" @click="logout">
+        <v-btn theme="light" color="white" class="ma-2" @click="logout">
           logout
         </v-btn>
       </v-menu>
