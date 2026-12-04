@@ -110,13 +110,12 @@ function n_busdays_hence(n,holidays){
         }
 
     }
-    console.log("n_busdays_hence"+result);
     return result.getTime();
 
 }
 
 function is_n_busdays_hence(input_day_str,n,holidays){
-    const five_busdays_hence = n_busdays_hence(5,holidays);
+    const five_busdays_hence = n_busdays_hence(n,holidays);
     const input_date = new Date(input_day_str);
     // input_date is 12:00 AM on date, UTC time...
     const input_date_t = input_date.getTime()
