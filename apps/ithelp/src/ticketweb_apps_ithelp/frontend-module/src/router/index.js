@@ -160,6 +160,7 @@ router.beforeEach(async (to) => {
         }
       }
 
+    
       const json_data = id_token
         ? await authsystem_network.get_app_token(authsystem_path, "ithelp", id_token)
         : await authsystem_network.get_app_token(authsystem_path, "ithelp");
