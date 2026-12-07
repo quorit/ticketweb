@@ -1,42 +1,45 @@
 <template>
-  <v-menu
-    v-model="dateMenu"
-    :close-on-content-click="false"
-    transition="scale-transition"
-    persistent
-    min-width="auto"
-  >
-    <template #activator="{ props: menuProps }">
-      <v-text-field
-        :model-value="dueDate"
-        maxlength="50"
-        :rules="rules"
-        prepend-icon="mdi-calendar"
-        label="Date due"
-        readonly
-        required
-        clearable
-        v-bind="menuProps"
-        @click:clear="clearDate"
-      />
-    </template>
+  <div>
+    <v-text-field
+      ref="textFieldRef"
+      :model-value="dueDate"
+      maxlength="50"
+      :rules="rules"
+      validate-on="submit"
+      prepend-icon="mdi-calendar"
+      label="Date due"
+      readonly
+      required
+      clearable
+      @update:focused="onFocusChange"
+      @click:clear="clearDate"
+    />
 
-    <v-date-picker v-model="pickerDate" hide-header>
-      <template #actions>
-        <v-spacer />
-        <v-btn variant="text" color="primary" @click="cancelDate">
-          Cancel
-        </v-btn>
-        <v-btn variant="text" color="primary" @click="saveDate">
-          Ok
-        </v-btn>
-      </template>
-    </v-date-picker>
-  </v-menu>
+    <v-menu
+      v-model="dateMenu"
+      :activator="textFieldRef"
+      :close-on-content-click="false"
+      transition="scale-transition"
+      persistent
+      min-width="auto"
+    >
+      <v-date-picker v-model="pickerDate" hide-header>
+        <template #actions>
+          <v-spacer />
+          <v-btn variant="text" color="primary" @click="cancelDate">
+            Cancel
+          </v-btn>
+          <v-btn variant="text" color="primary" @click="saveDate">
+            Ok
+          </v-btn>
+        </template>
+      </v-date-picker>
+    </v-menu>
+  </div>
 </template>
 
 <script setup>
-import { ref, watch } from "vue";
+import { nextTick, ref, watch } from "vue";
 
 const props = defineProps({
   modelValue: {
@@ -51,6 +54,7 @@ const props = defineProps({
 
 const emit = defineEmits(["update:modelValue"]);
 
+const textFieldRef = ref(null);
 const dueDate = ref(props.modelValue);
 const pickerDate = ref(parseIsoDate(props.modelValue));
 const dateMenu = ref(false);
@@ -86,25 +90,37 @@ watch(dateMenu, (isOpen) => {
   }
 });
 
-function saveDate() {
+function onFocusChange(isFocused) {
+  if (!isFocused && !dateMenu.value) {
+    textFieldRef.value?.validate();
+  }
+}
+
+async function saveDate() {
   const formatted = formatIsoDate(pickerDate.value);
   dueDate.value = formatted;
   if (formatted !== props.modelValue) {
     emit("update:modelValue", formatted);
   }
   dateMenu.value = false;
+  await nextTick();
+  await textFieldRef.value?.validate();
 }
 
-function cancelDate() {
+async function cancelDate() {
   pickerDate.value = parseIsoDate(dueDate.value);
   dateMenu.value = false;
+  await nextTick();
+  await textFieldRef.value?.validate();
 }
 
-function clearDate() {
+async function clearDate() {
   dueDate.value = null;
   pickerDate.value = null;
   if (props.modelValue !== null) {
     emit("update:modelValue", null);
   }
+  await nextTick();
+  await textFieldRef.value?.validate();
 }
 </script>

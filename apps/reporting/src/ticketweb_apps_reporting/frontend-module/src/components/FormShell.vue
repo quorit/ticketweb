@@ -54,7 +54,7 @@
             :disabled="processing_request"
             @click="show_submit_confirm = true"
           >
-            Reset this form
+            RESET THIS FORM
           </v-btn>
         </v-col>
       </v-row>
