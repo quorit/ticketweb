@@ -6,7 +6,7 @@ class NetworkError extends Error {
 }
 
 class HTTPResponseError extends NetworkError {
-  // this error is for any http response error that is not failed session authentication
+  // Any HTTP response error that is not failed session authentication
   constructor(status_code, message) {
     super(message);
     this.status_code = status_code;
@@ -15,7 +15,7 @@ class HTTPResponseError extends NetworkError {
 }
 
 class SessionAuthenticationError extends HTTPResponseError {
-  // we throw this on a 401 for session operations
+  // Thrown on HTTP 401 for session operations
   constructor(message) {
     super(401, message);
     this.name = "SessionAuthenticationError";
@@ -23,7 +23,7 @@ class SessionAuthenticationError extends HTTPResponseError {
 }
 
 class ConnectionError extends NetworkError {
-  // this is for when a fetch fails and we don't even get a response
+  // Thrown when fetch fails and no HTTP response is received
   constructor(message) {
     super(message);
     this.name = "AuthSystemConnectionError";
@@ -32,8 +32,7 @@ class ConnectionError extends NetworkError {
 
 class StateMismatchError extends Error {
   constructor(state, returned_state) {
-    const message = `Url query state ${returned_state} doesn't match stored state ${state}. `;
-    super(message);
+    super(`Url query state ${returned_state} doesn't match stored state ${state}.`);
     this.name = "StateMismatchError";
   }
 }
@@ -62,46 +61,31 @@ async function generateCodeChallenge(verifier) {
     .replace(/=+$/, "");
 }
 
-function test_ok(response) {
-  return new Promise((resolve, reject) => {
-    if (response.ok) {
-      console.log("About to resolve response");
-      resolve(response);
-    } else {
-      console.log(response);
-      console.log(response.status);
-      const str = "Server returned " + response.status + " : " + response.statusText;
-      if (response.status) {
-        if (response.status == 401) {
-          // 401 is HTTPUnauthorized but that really means not authenticated
-          // 403 HTTPForbidden is what really means unauthorized
-          reject(new SessionAuthenticationError(str));
-        } else {
-          reject(new HTTPResponseError(response.status, str));
-        }
-      } else {
-        reject(new ConnectionError("No response status. Probably no connection to auth system"));
-      }
-    }
-  });
+function assert_ok(response) {
+  if (response.ok) {
+    return response;
+  }
+
+  const msg = `Server returned ${response.status} : ${response.statusText}`;
+  if (response.status === 401) {
+    // 401 = not authenticated; 403 = forbidden (not authorized)
+    throw new SessionAuthenticationError(msg);
+  }
+  throw new HTTPResponseError(response.status, msg);
 }
 
-function extended_fetch(opts, authsystem_path, app_name) {
+async function extended_fetch(opts, authsystem_path, app_name) {
   const url = window.location.origin + authsystem_path + "session/" + app_name;
-  console.log(url);
-  const result = fetch(url, opts).then(
-    (response) => response,
-    (err) => new ConnectionError(err.message)
-  );
-  console.log(url);
-  console.log(opts);
-  console.log(result);
-  return result;
+  let response;
+  try {
+    response = await fetch(url, opts);
+  } catch (err) {
+    throw new ConnectionError(err?.message || "Failed to connect to auth system");
+  }
+  return assert_ok(response);
 }
 
-function get_app_token(authsystem_path, app_name, auth_token = null) {
-  // The auth token is a jwt token, either from our own devel portal, or from the ms portal
-  // It's used to set up a session, if we don't already have one.
+async function get_app_token(authsystem_path, app_name, auth_token = null) {
   const opts = {
     method: "GET",
     mode: "cors"
@@ -113,45 +97,51 @@ function get_app_token(authsystem_path, app_name, auth_token = null) {
     });
   }
 
-  return extended_fetch(
-    // should send cookie
-    opts,
-    authsystem_path,
-    app_name
-  )
-    .then((response) => test_ok(response, true))
-    .then((response) => response.json());
+  const response = await extended_fetch(opts, authsystem_path, app_name);
+  return response.json();
 }
 
 async function getIdToken_ms(code, redirect_uri, client_id, tenant_id, verifier) {
-  const params = new URLSearchParams();
-  params.append("client_id", client_id);
-  params.append("grant_type", "authorization_code");
-  params.append("code", code);
-  params.append("redirect_uri", redirect_uri);
-  params.append("code_verifier", verifier);
+  const params = new URLSearchParams({
+    client_id,
+    grant_type: "authorization_code",
+    code,
+    redirect_uri,
+    code_verifier: verifier
+  });
 
+  const fetch_url = `https://login.microsoftonline.com/${tenant_id}/oauth2/v2.0/token`;
+  let response;
   try {
-    const fetch_url = `https://login.microsoftonline.com/${tenant_id}/oauth2/v2.0/token`;
-    const response = await fetch(fetch_url, {
+    response = await fetch(fetch_url, {
       method: "POST",
       headers: {
         "Content-Type": "application/x-www-form-urlencoded"
       },
       body: params
     });
-
-    const data = await response.json();
-
-    if (data.id_token) {
-      console.log("Tokens received:", data);
-      return data.id_token;
-    } else {
-      console.error("Token error:", data.error_description);
-    }
-  } catch (error) {
-    console.error("Network error during token exchange:", error);
+  } catch (err) {
+    throw new ConnectionError(
+      `Network error during token exchange: ${err?.message || err}`
+    );
   }
+
+  let data = null;
+  try {
+    data = await response.json();
+  } catch {
+    // Non-JSON error body; handled below via response.ok
+  }
+
+  if (!response.ok || !data?.id_token) {
+    const detail = data?.error_description || data?.error || response.statusText;
+    throw new HTTPResponseError(
+      response.status || 502,
+      `Microsoft token exchange failed (${response.status}): ${detail}`
+    );
+  }
+
+  return data.id_token;
 }
 
 async function redirect_to_login({ login_portal_info, redirect_uri }) {
@@ -160,9 +150,7 @@ async function redirect_to_login({ login_portal_info, redirect_uri }) {
   let login_url;
 
   if (portal_type === "ticketweb") {
-    const params = new URLSearchParams({
-      redirect_uri
-    });
+    const params = new URLSearchParams({ redirect_uri });
     login_url = `${portal_data.server_root}?${params.toString()}`;
   } else {
     const verifier = generateRandomSequence();
@@ -188,12 +176,6 @@ async function redirect_to_login({ login_portal_info, redirect_uri }) {
   window.location.replace(login_url);
 }
 
-/**
- * Ensures the user has a valid TicketWeb app session.
- * Returns the session payload ({ jwt_token, user_data }) on success,
- * or null if authentication failed and a redirect to the login portal was triggered.
- * Rethrows non-auth errors (network errors, HTTP 5xx, etc.) for caller error handling.
- */
 async function ensure_session({
   authsystem_path,
   app_name,
@@ -218,9 +200,7 @@ async function ensure_session({
       try {
         if (code && state && returned_state && verifier) {
           const lastCode = window.sessionStorage.getItem("last_consumed_code");
-          if (code === lastCode) {
-            console.log("Blocking re-consumption of code:", code);
-          } else {
+          if (code !== lastCode) {
             try {
               if (state !== returned_state) {
                 console.warn(
@@ -261,17 +241,16 @@ async function ensure_session({
   }
 }
 
-function delete_session(authsystem_path, app_name) {
-  return extended_fetch(
+async function delete_session(authsystem_path, app_name) {
+  await extended_fetch(
     {
       method: "DELETE",
       mode: "cors"
     },
     authsystem_path,
     app_name
-  )
-    .then((response) => test_ok(response))
-    .then(() => true);
+  );
+  return true;
 }
 
 export {
