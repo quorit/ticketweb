@@ -60,7 +60,8 @@
           <v-container>
             <v-radio-group
               v-if="list_vals[prog].extension.extension_type === 'some_all'"
-              v-model="extension_choices[prog].extension_all_some"
+              :model-value="getExtensionMode(prog)"
+              @update:model-value="(mode) => setExtensionMode(prog, mode)"
             >
               <v-radio label="Select all" :value="1" />
               <v-radio label="Choose a subset" :value="2" />
@@ -70,13 +71,15 @@
               v-if="
                 list_vals[prog].extension.extension_type === 'some' ||
                 (list_vals[prog].extension.extension_type === 'some_all' &&
-                  extension_choices[prog].extension_all_some === 2)
+                  getExtensionMode(prog) === 2)
               "
-              v-model="extension_choices[prog].extension_selection"
+              :ref="(el) => setComboboxRef(prog, el)"
+              :model-value="getExtensionSelection(prog)"
               multiple
               chips
               closable-chips
               :rules="combobox_rules"
+              @update:model-value="(val) => setExtensionSelection(prog, val)"
             >
               <template #label>
                 Enter items here.
@@ -90,7 +93,7 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from "vue";
+import { computed, markRaw, ref, watch } from "vue";
 
 const props = defineProps({
   heading: String,
@@ -104,43 +107,16 @@ const props = defineProps({
   }
 });
 
-const emit = defineEmits(["update:modelValue", "errordetected"]);
+const emit = defineEmits(["update:modelValue", "update:hasError"]);
 
+const currentValue = computed(() => props.modelValue || {});
 const list_vals_keys = computed(() => Object.keys(props.list_vals));
 
-const combobox_rules = [
-  (v) => {
-    if (!v || v.length === 0) {
-      emit("errordetected");
-      return "You must specify one or more items";
-    }
-    return true;
-  }
-];
-
-function get_ideal_extension_choices(val) {
-  const source = val || {};
-  const choices = {};
-
-  for (const prog in props.list_vals) {
-    const extension_data = props.list_vals[prog].extension;
-    if (extension_data) {
-      choices[prog] = {
-        extension_selection:
-          prog in source && Array.isArray(source[prog]) ? [...source[prog]] : []
-      };
-      if (extension_data.extension_type === "some_all") {
-        choices[prog].extension_all_some =
-          prog in source && source[prog] !== true ? 2 : 1;
-      }
-    }
-  }
-
-  return choices;
-}
-
-const selected_keys = ref([]);
-const extension_choices = ref(get_ideal_extension_choices(props.modelValue));
+const selected_keys = computed(() =>
+  Object.keys(currentValue.value).filter((key) =>
+    list_vals_keys.value.includes(key)
+  )
+);
 
 const all_selected = computed(
   () =>
@@ -158,77 +134,83 @@ const selected_extended_progs = computed(() =>
   selected_keys.value.filter((prog) => props.list_vals[prog]?.extension)
 );
 
-function emit_new_value_maybe() {
-  const ideal_value = {};
+const combobox_rules = [
+  (v) =>
+    (Array.isArray(v) && v.length > 0) || "You must specify one or more items"
+];
 
-  for (const prog of selected_keys.value) {
-    const list_val = props.list_vals[prog];
-    let extension = [];
+const comboboxRefs = ref({});
 
-    if (list_val.extension) {
-      const choices = extension_choices.value[prog];
-      if (
-        list_val.extension.extension_type === "some_all" &&
-        choices.extension_all_some === 1
-      ) {
-        extension = true;
-      } else if (
-        list_val.extension.extension_type === "some" ||
-        (list_val.extension.extension_type === "some_all" &&
-          choices.extension_all_some === 2)
-      ) {
-        extension = [...choices.extension_selection];
-      }
+function setComboboxRef(prog, el) {
+  if (el) {
+    const raw = markRaw(el);
+    if (comboboxRefs.value[prog] !== raw) {
+      comboboxRefs.value[prog] = raw;
     }
-
-    ideal_value[prog] = extension;
-  }
-
-  if (JSON.stringify(ideal_value) !== JSON.stringify(props.modelValue)) {
-    emit("update:modelValue", ideal_value);
+  } else if (prog in comboboxRefs.value) {
+    delete comboboxRefs.value[prog];
   }
 }
 
-watch(
-  () => props.modelValue,
-  (v) => {
-    const source = v || {};
-    const ideal_selected = Object.keys(source).filter((key) =>
-      list_vals_keys.value.includes(key)
-    );
-    if (JSON.stringify(ideal_selected) !== JSON.stringify(selected_keys.value)) {
-      selected_keys.value = ideal_selected;
-    }
-
-    const ideal_choices = get_ideal_extension_choices(source);
-    if (
-      JSON.stringify(ideal_choices) !== JSON.stringify(extension_choices.value)
-    ) {
-      extension_choices.value = ideal_choices;
-    }
-  },
-  { immediate: true, deep: true }
+const hasValidationError = computed(() =>
+  Object.values(comboboxRefs.value).some((el) => el?.errorMessages?.length > 0)
 );
 
-watch(extension_choices, emit_new_value_maybe, { deep: true });
+watch(hasValidationError, (hasError) => {
+  emit("update:hasError", hasError);
+});
+
+function defaultValueFor(prog) {
+  const ext = props.list_vals[prog]?.extension;
+  return ext?.extension_type === "some_all" ? true : [];
+}
+
+function getExtensionMode(prog) {
+  return currentValue.value[prog] === true ? 1 : 2;
+}
+
+function getExtensionSelection(prog) {
+  const val = currentValue.value[prog];
+  return Array.isArray(val) ? val : [];
+}
 
 function toggle_item(key) {
-  const idx = selected_keys.value.indexOf(key);
-  if (idx !== -1) {
-    selected_keys.value.splice(idx, 1);
+  const next = { ...currentValue.value };
+  if (key in next) {
+    delete next[key];
   } else {
-    selected_keys.value.push(key);
+    next[key] = defaultValueFor(key);
   }
-  emit_new_value_maybe();
+  emit("update:modelValue", next);
 }
 
 function toggle_all() {
   if (all_selected.value) {
-    selected_keys.value = [];
-  } else {
-    selected_keys.value = [...list_vals_keys.value];
+    emit("update:modelValue", {});
+    return;
   }
-  emit_new_value_maybe();
+  const next = {};
+  for (const key of list_vals_keys.value) {
+    next[key] =
+      key in currentValue.value
+        ? currentValue.value[key]
+        : defaultValueFor(key);
+  }
+  emit("update:modelValue", next);
+}
+
+function setExtensionMode(prog, mode) {
+  emit("update:modelValue", {
+    ...currentValue.value,
+    [prog]: mode === 1 ? true : []
+  });
+}
+
+function setExtensionSelection(prog, selection) {
+  emit("update:modelValue", {
+    ...currentValue.value,
+    [prog]: Array.isArray(selection) ? [...selection] : []
+  });
 }
 </script>
 

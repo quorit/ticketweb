@@ -4,7 +4,6 @@
     :clear-func="clear_func"
     heading="Data and Data support request"
     :submission-data="submission_data"
-    :init-data="init_data"
     submit_button_label="SUBMIT YOUR SUPPORT REQUEST"
     form-type="rptsupport"
   >
@@ -21,34 +20,30 @@
           maxlength="50"
           disabled
           label="Requestor email"
-          required
         />
         <br />
         <ReportChoice
-          v-model="source_choice"
+          v-model="form.source_choice"
           :data_support_choices="init_data.data_support_choices"
         />
       </v-col>
 
       <v-col cols="6">
         <v-text-field
-          v-model="requestor_dept"
+          v-model="form.requestor_dept"
           maxlength="50"
           :counter="50"
-          :rules="requestorDeptRules"
           label="Requestor dept"
         />
         <v-text-field
-          v-model="requestor_position"
+          v-model="form.requestor_position"
           :counter="100"
           maxlength="100"
-          :rules="requestorPositionRules"
           label="Position"
-          required
         />
         <DateMenu
-          v-model="due_date"
-          :rules="dueDateRules"
+          v-model="form.due_date"
+          :rules="rules.due_date"
         />
       </v-col>
     </v-row>
@@ -67,12 +62,12 @@
       <v-col cols="1" />
       <v-col cols="11">
         <v-textarea
-          v-model="support_request_descr"
+          v-model="form.support_request_descr"
           variant="outlined"
           rows="3"
           maxlength="500"
           :counter="500"
-          :rules="[(v) => !!v || 'Problem description is required.']"
+          :rules="rules.support_request_descr"
           required
         />
       </v-col>
@@ -85,20 +80,24 @@
           <br />
           <span class="text-caption">(Drag and drop is not available)</span>
         </p>
-        <RptFileInput v-model="files" />
+        <RptFileInput v-model="form.files" />
       </v-col>
     </v-row>
   </FormShell>
 </template>
 
 <script setup>
-import { computed, ref } from "vue";
+import { computed, reactive } from "vue";
 import { useAppStore } from "../store";
 import DateMenu from "../components/DateMenu.vue";
 import FormShell from "../components/FormShell.vue";
 import ReportChoice from "../components/ReportChoice.vue";
 import RptFileInput from "../components/FileInput.vue";
-import { is_n_busdays_hence } from "../js_extra/utils.js";
+import {
+  buildRptSupportSubmission,
+  createInitialRptSupportState,
+  createRptSupportRules
+} from "../js_extra/rpt_support_form.js";
 
 const store = useAppStore();
 
@@ -106,51 +105,11 @@ const init_data = computed(() => store.init_data);
 const requestor_name = computed(() => store.user_data?.real_name ?? "");
 const requestor_email = computed(() => store.user_data?.email ?? "");
 
-const requestor_dept = ref("");
-const requestor_position = ref("");
-const due_date = ref("");
-const support_request_descr = ref("");
-const source_choice = ref(null);
-const files = ref([]);
-
-const requestorDeptRules = [];
-const requestorPositionRules = [];
-
-const dueDateRules = [
-  (v) => !!v || "Due date is required",
-  (v) =>
-    is_n_busdays_hence(v, 5, init_data.value?.holidays || []) ||
-    "Due date must be at least five business days in the future"
-];
-
-const submission_data = computed(() => {
-  const content_data = {
-    json: {
-      due_date: due_date.value
-    },
-    attachments: files.value
-  };
-  if (requestor_dept.value) {
-    content_data.json.requestor_dept = requestor_dept.value;
-  }
-  if (requestor_position.value) {
-    content_data.json.requestor_position = requestor_position.value;
-  }
-  if (support_request_descr.value) {
-    content_data.json.support_request_descr = support_request_descr.value;
-  }
-  if (source_choice.value) {
-    content_data.json.source_choice = source_choice.value;
-  }
-  return content_data;
-});
+const form = reactive(createInitialRptSupportState());
+const rules = createRptSupportRules(() => init_data.value?.holidays || []);
+const submission_data = computed(() => buildRptSupportSubmission(form));
 
 function clear_func() {
-  requestor_dept.value = "";
-  requestor_position.value = "";
-  support_request_descr.value = "";
-  due_date.value = "";
-  source_choice.value = null;
-  files.value = [];
+  Object.assign(form, createInitialRptSupportState());
 }
 </script>

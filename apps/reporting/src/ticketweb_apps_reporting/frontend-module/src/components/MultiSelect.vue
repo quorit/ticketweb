@@ -16,8 +16,9 @@
               cols="6"
             >
               <SelectList
-                v-model="progs_selected_by_faculty[faculty]"
+                :model-value="firstYearSelected[faculty] ?? []"
                 :list_data="{ heading: faculty, items: faculties[faculty] }"
+                @update:model-value="(val) => updateFaculty(faculty, val)"
               />
             </v-col>
           </v-row>
@@ -27,11 +28,12 @@
         </v-toolbar>
         <v-card-text>
           <v-combobox
-            v-model="upper_year_progs_selected"
+            :model-value="upperYearSelected"
             :items="[]"
             multiple
             chips
             closable-chips
+            @update:model-value="updateUpperYear"
           >
             <template #label>
               Enter programs manually here.
@@ -44,7 +46,7 @@
 </template>
 
 <script setup>
-import { ref, watch } from "vue";
+import { computed } from "vue";
 import SelectList from "../components/SelectList.vue";
 
 const props = defineProps({
@@ -55,22 +57,13 @@ const props = defineProps({
   faculties: {
     type: Object,
     required: true
-  },
-  heading: String
+  }
 });
 
 const emit = defineEmits(["update:modelValue"]);
 
-function emptyByFaculty() {
-  const result = {};
-  for (const faculty in props.faculties) {
-    result[faculty] = [];
-  }
-  return result;
-}
-
-const progs_selected_by_faculty = ref(emptyByFaculty());
-const upper_year_progs_selected = ref([]);
+const firstYearSelected = computed(() => props.modelValue?.first_year ?? {});
+const upperYearSelected = computed(() => props.modelValue?.upper_year ?? []);
 
 const progsSelectRules = [
   (v) => {
@@ -81,67 +74,38 @@ const progsSelectRules = [
   }
 ];
 
-function set_model_maybe() {
-  const emit_result = {};
-  let first_year_selected = false;
-
-  for (const faculty in progs_selected_by_faculty.value) {
-    if (progs_selected_by_faculty.value[faculty].length > 0) {
-      first_year_selected = true;
-      break;
-    }
+function buildNextValue(nextFirstYear, nextUpperYear) {
+  const result = {};
+  if (Object.keys(nextFirstYear).length > 0) {
+    result.first_year = nextFirstYear;
   }
-
-  if (first_year_selected) {
-    emit_result.first_year = {};
-    for (const faculty in progs_selected_by_faculty.value) {
-      const progs_selected = progs_selected_by_faculty.value[faculty];
-      if (progs_selected.length > 0) {
-        emit_result.first_year[faculty] = [...progs_selected];
-      }
-    }
+  if (nextUpperYear.length > 0) {
+    result.upper_year = nextUpperYear;
   }
-
-  if (upper_year_progs_selected.value.length > 0) {
-    emit_result.upper_year = [...upper_year_progs_selected.value];
-  }
-
-  if (JSON.stringify(emit_result) !== JSON.stringify(props.modelValue)) {
-    emit("update:modelValue", emit_result);
-  }
+  return result;
 }
 
-watch(
-  () => props.modelValue,
-  (v) => {
-    const val = v || {};
-    const ideal_by_faculty = emptyByFaculty();
+function updateFaculty(faculty, selected) {
+  const nextFirstYear = { ...firstYearSelected.value };
+  if (selected && selected.length > 0) {
+    nextFirstYear[faculty] = [...selected];
+  } else {
+    delete nextFirstYear[faculty];
+  }
+  emit(
+    "update:modelValue",
+    buildNextValue(nextFirstYear, [...upperYearSelected.value])
+  );
+}
 
-    if ("first_year" in val) {
-      for (const faculty in val.first_year) {
-        ideal_by_faculty[faculty] = [...val.first_year[faculty]];
-      }
-    }
-    if (
-      JSON.stringify(ideal_by_faculty) !==
-      JSON.stringify(progs_selected_by_faculty.value)
-    ) {
-      progs_selected_by_faculty.value = ideal_by_faculty;
-    }
+function updateUpperYear(selected) {
+  const nextUpperYear = Array.isArray(selected) ? [...selected] : [];
+  emit(
+    "update:modelValue",
+    buildNextValue({ ...firstYearSelected.value }, nextUpperYear)
+  );
+}
 
-    const ideal_upper_year = "upper_year" in val ? [...val.upper_year] : [];
-    if (
-      JSON.stringify(ideal_upper_year) !==
-      JSON.stringify(upper_year_progs_selected.value)
-    ) {
-      upper_year_progs_selected.value = ideal_upper_year;
-    }
-  },
-  { immediate: true, deep: true }
-);
-
-watch(progs_selected_by_faculty, set_model_maybe, { deep: true });
-watch(upper_year_progs_selected, set_model_maybe, { deep: true });
 </script>
 
 <style scoped>
@@ -155,3 +119,5 @@ watch(upper_year_progs_selected, set_model_maybe, { deep: true });
   border-color: rgb(var(--v-theme-error));
 }
 </style>
+
+

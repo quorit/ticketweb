@@ -43,7 +43,7 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from "vue";
+import { computed } from "vue";
 
 const props = defineProps({
   list_data: {
@@ -65,7 +65,11 @@ const emit = defineEmits(["update:modelValue"]);
 const list_vals = computed(() => props.list_data?.items ?? {});
 const list_keys = computed(() => Object.keys(list_vals.value));
 
-const selected_keys = ref([]);
+const selected_keys = computed(() =>
+  Array.isArray(props.modelValue)
+    ? props.modelValue.filter((key) => list_keys.value.includes(key))
+    : []
+);
 
 const all_selected = computed(
   () =>
@@ -79,42 +83,15 @@ const some_selected = computed(
     selected_keys.value.length < list_keys.value.length
 );
 
-function emit_if_changed() {
-  if (JSON.stringify(selected_keys.value) !== JSON.stringify(props.modelValue)) {
-    emit("update:modelValue", [...selected_keys.value]);
-  }
-}
-
-watch(
-  () => props.modelValue,
-  (v) => {
-    const incoming = Array.isArray(v)
-      ? v.filter((key) => list_keys.value.includes(key))
-      : [];
-    if (JSON.stringify(incoming) !== JSON.stringify(selected_keys.value)) {
-      selected_keys.value = [...incoming];
-    }
-  },
-  { immediate: true, deep: true }
-);
-
 function toggle_item(key) {
-  const idx = selected_keys.value.indexOf(key);
-  if (idx !== -1) {
-    selected_keys.value.splice(idx, 1);
-  } else {
-    selected_keys.value.push(key);
-  }
-  emit_if_changed();
+  const next = selected_keys.value.includes(key)
+    ? selected_keys.value.filter((k) => k !== key)
+    : [...selected_keys.value, key];
+  emit("update:modelValue", next);
 }
 
 function toggle_all() {
-  if (all_selected.value) {
-    selected_keys.value = [];
-  } else {
-    selected_keys.value = [...list_keys.value];
-  }
-  emit_if_changed();
+  emit("update:modelValue", all_selected.value ? [] : [...list_keys.value]);
 }
 </script>
 
